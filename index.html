@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Taux d'engagement parlementaire – Agriculture &amp; Alimentation (2018–2025)</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+/* ═══════════════════════════════ VARIABLES ═════════════════════════════════ */
+:root {
+  --vert:#2d7a3a; --vert-d:#1a4731; --vert-l:#e8f5eb; --vert-m:#c3e6cb;
+  --ambre:#e8920a; --ambre-l:#fff8e1; --ambre-m:#f6d860;
+  --bleu:#2563eb; --bleu-l:#eff6ff;
+  --rouge:#dc2626;
+  --gris:#4a5568; --gris-l:#f7f8fa; --gris-m:#e2e8f0;
+  --texte:#1a202c;
+  --blanc:#ffffff;
+  --radius:14px;
+  --shadow:0 2px 12px rgba(0,0,0,.07);
+  /* Groupes AN */
+  --SOC:#e53e3e; --DR:#3182ce; --LFINP:#9b2226; --EPR:#d69e2e;
+  --HOR:#2b6cb0; --EcoS:#276749; --Dem:#dd6b20; --LIOT:#805ad5;
+  --RN:#2d3748;  --GDR:#b83280; --NI:#718096;
+  /* Sénat */
+  --Senat:#c05621;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--gris-l);color:var(--texte);line-height:1.55}
+
+/* ═══════════════════════════════ PRINT ══════════════════════════════════════ */
+@media print {
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  body{background:white;font-size:11pt}
+  .no-print,.pdf-btn,.tab-btn,canvas{display:none!important}
+  .hero{background:var(--vert-d)!important;-webkit-print-color-adjust:exact}
+  .card{break-inside:avoid;box-shadow:none;border:1px solid #ddd}
+  .section{padding:16pt 0}
+  .container{max-width:100%}
+  /* Timeline print */
+  .tl-line{display:none}
+  .tl-list{display:block}
+  .tl-item{margin-bottom:14pt;break-inside:avoid}
+  .tl-card{width:100%!important;box-shadow:none}
+  /* Ranking */
+  .rank-item{padding:3px 0}
+  .rank-bar-wrap{display:none}
+  /* Charts: show statics */
+  .chart-wrap{display:none}
+  .chart-fallback{display:block!important}
+  /* Page breaks */
+  .section-title{page-break-after:avoid}
+  .hero{page-break-after:always}
+  @page{margin:15mm 12mm;size:A4}
+}
+
+/* ═══════════════════════════════ PDF BUTTON ════════════════════════════════ */
+.pdf-btn{
+  position:fixed;bottom:24px;right:24px;z-index:999;
+  background:var(--vert);color:white;border:none;
+  padding:12px 20px;border-radius:30px;
+  font-size:13px;font-weight:700;cursor:pointer;
+  box-shadow:0 4px 16px rgba(45,122,58,.45);
+  display:flex;align-items:center;gap:7px;
+  transition:transform .15s,box-shadow .15s;
+}
+.pdf-btn:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(45,122,58,.55)}
+.pdf-btn svg{width:16px;height:16px;fill:white}
+
+/* ═══════════════════════════════ HERO ══════════════════════════════════════ */
+.hero{
+  background:linear-gradient(135deg,#1a4731 0%,#2d7a3a 60%,#4a9d5c 100%);
+  color:white;padding:52px 24px 44px;text-align:center;position:relative;overflow:hidden
+}
+.hero::before{content:"🌾";position:absolute;top:-10px;left:-10px;font-size:200px;opacity:.05}
+.hero::after{content:"🥦";position:absolute;bottom:-20px;right:-10px;font-size:160px;opacity:.05}
+.hero-eyebrow{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:rgba(255,255,255,.7);margin-bottom:10px}
+.hero h1{font-size:clamp(22px,4vw,38px);font-weight:800;line-height:1.2;margin-bottom:10px}
+.hero-sub{font-size:15px;color:rgba(255,255,255,.8);max-width:620px;margin:0 auto 30px}
+.hero-kpis{display:flex;flex-wrap:wrap;justify-content:center;gap:16px}
+.kpi{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:14px 22px;min-width:120px}
+.kpi-val{font-size:30px;font-weight:800;display:block}
+.kpi-lab{font-size:10px;opacity:.8;text-transform:uppercase;letter-spacing:1px}
+
+/* ═══════════════════════════════ LAYOUT ════════════════════════════════════ */
+.container{max-width:1140px;margin:0 auto;padding:0 18px}
+.section{padding:44px 0 32px}
+.section-title{
+  font-size:18px;font-weight:700;color:var(--vert);
+  border-left:4px solid var(--vert);padding-left:12px;margin-bottom:24px;
+  display:flex;align-items:center;gap:10px
+}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:740px){.grid-2{grid-template-columns:1fr}}
+
+/* ═══════════════════════════════ CARDS ════════════════════════════════════ */
+.card{background:var(--blanc);border-radius:var(--radius);border:1px solid var(--gris-m);box-shadow:var(--shadow);padding:22px;overflow:hidden}
+.card-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--gris);margin-bottom:18px;display:flex;align-items:center;gap:8px}
+
+/* ═══════════════════════════════ METHODOLOGY ═══════════════════════════════ */
+.method-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.method-item{background:var(--vert-l);border:1px solid var(--vert-m);border-radius:12px;padding:16px;display:flex;align-items:flex-start;gap:12px}
+.method-icon{font-size:26px;flex-shrink:0}
+.method-pts{font-size:22px;font-weight:800;color:var(--vert)}
+.method-name{font-size:13px;font-weight:600}
+.method-desc{font-size:11px;color:var(--gris)}
+.info-box{background:var(--ambre-l);border:1px solid #f6c343;border-radius:10px;padding:14px 16px;font-size:12px;margin-top:16px;color:#7b4d0a}
+
+/* ═══════════════════════════════ TIMELINE ═════════════════════════════════ */
+.tl-wrapper{position:relative}
+/* Vertical axis */
+.tl-axis{
+  position:absolute;left:50%;top:0;bottom:0;
+  width:3px;background:linear-gradient(180deg,var(--vert) 0%,var(--ambre) 100%);
+  transform:translateX(-50%);border-radius:2px;
+}
+@media(max-width:820px){
+  .tl-axis{left:28px}
+}
+.tl-list{list-style:none;position:relative;padding:8px 0}
+.tl-item{
+  display:grid;grid-template-columns:1fr 56px 1fr;
+  align-items:start;margin-bottom:28px;position:relative;
+}
+.tl-item:last-child{margin-bottom:0}
+/* Alternate sides */
+.tl-item:nth-child(odd)  .tl-card{margin-right:12px}
+.tl-item:nth-child(even) .tl-card{margin-left:12px}
+.tl-item:nth-child(odd)  .tl-card-right{display:none}
+.tl-item:nth-child(even) .tl-card-left{display:none}
+
+@media(max-width:820px){
+  .tl-item{grid-template-columns:56px 1fr;grid-template-rows:auto}
+  .tl-item:nth-child(odd)  .tl-card-left,
+  .tl-item:nth-child(even) .tl-card-left{display:block;margin-left:12px;margin-right:0;grid-column:2}
+  .tl-item:nth-child(odd)  .tl-card,
+  .tl-item:nth-child(even) .tl-card{margin-right:0;grid-column:2}
+  .tl-item:nth-child(even) .tl-card-right{display:none}
+  .tl-item:nth-child(odd)  .tl-spacer,
+  .tl-item:nth-child(even) .tl-spacer{grid-column:1;grid-row:1;display:flex;flex-direction:column;align-items:center;padding-top:4px}
+}
+
+.tl-node-wrap{
+  display:flex;flex-direction:column;align-items:center;
+  position:relative;z-index:2;padding-top:6px;
+}
+.tl-year{
+  font-size:11px;font-weight:800;color:var(--gris);
+  margin-bottom:6px;white-space:nowrap
+}
+.tl-dot{
+  width:18px;height:18px;border-radius:50%;
+  border:3px solid white;
+  box-shadow:0 0 0 2px currentColor;
+  flex-shrink:0;
+}
+
+/* Card styles */
+.tl-card{
+  background:white;border-radius:12px;
+  border:1px solid var(--gris-m);
+  box-shadow:0 2px 8px rgba(0,0,0,.06);
+  overflow:hidden;transition:box-shadow .2s;cursor:pointer;
+}
+.tl-card:hover{box-shadow:0 6px 20px rgba(0,0,0,.12)}
+.tl-card-header{
+  padding:12px 14px 10px;display:flex;align-items:flex-start;
+  justify-content:space-between;gap:8px;
+}
+.tl-card-label{font-size:13.5px;font-weight:700;line-height:1.3}
+.tl-card-loi{font-size:10px;color:var(--gris);margin-top:2px}
+.tl-badge{
+  font-size:9px;font-weight:800;letter-spacing:.5px;
+  padding:3px 7px;border-radius:4px;flex-shrink:0;
+  display:flex;flex-direction:column;align-items:center;gap:1px;
+  white-space:nowrap
+}
+.tl-badge-loi{background:#e8f5eb;color:#1a6130;border:1px solid #c3e6cb}
+.tl-badge-ppl{background:#fff8e1;color:#7b4d0a;border:1px solid #f6d860}
+.tl-card-body{padding:0 14px 12px;display:none}
+.tl-card.open .tl-card-body{display:block}
+.tl-card-open-hint{font-size:10px;color:var(--gris);padding:2px 14px 10px;opacity:.7}
+.tl-card.open .tl-card-open-hint{display:none}
+.tl-section-label{
+  font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;
+  color:var(--gris);margin:10px 0 5px;
+}
+/* Rapporteurs */
+.tl-rapp-list{display:flex;flex-direction:column;gap:4px}
+.tl-rapp{
+  display:flex;align-items:center;gap:6px;
+  font-size:11px;padding:4px 6px;border-radius:6px;
+  background:var(--gris-l)
+}
+.tl-rapp-icon{font-size:12px}
+.tl-rapp-name{font-weight:600;flex:1}
+.tl-rapp-role{font-size:9px;color:var(--gris);background:white;padding:1px 5px;border-radius:3px;border:1px solid var(--gris-m)}
+.tl-rapp-chambre{font-size:9px;color:var(--gris);opacity:.7}
+.tl-rapp.actif{border-left:2px solid var(--vert)}
+.tl-rapp.ancien{border-left:2px solid #cbd5e0;opacity:.8}
+.ancien-badge{font-size:8px;color:#a0aec0;font-style:italic}
+/* Top actifs */
+.tl-actif-list{display:flex;flex-direction:column;gap:3px}
+.tl-actif{
+  display:flex;align-items:center;gap:6px;
+  font-size:11px;padding:3px 6px;border-radius:5px;
+  transition:background .12s;
+}
+.tl-actif:hover{background:var(--gris-l)}
+.tl-actif-rank{font-size:10px;font-weight:700;color:var(--gris);width:14px;flex-shrink:0}
+.tl-actif-name{flex:1;font-weight:500}
+.tl-actif-score{font-size:10px;font-weight:700;color:var(--vert)}
+.tl-actif-detail{font-size:9px;color:var(--gris);margin-left:2px}
+.tl-nb{font-size:11px;color:var(--gris);margin-top:6px;font-style:italic}
+/* Nb parl badge on header */
+.tl-nb-badge{
+  font-size:9px;color:var(--gris);
+  background:var(--gris-l);border:1px solid var(--gris-m);
+  border-radius:20px;padding:2px 7px;white-space:nowrap;flex-shrink:0
+}
+
+/* ═══════════════════════════════ RECURRING ACTORS ════════════════════════ */
+.actors-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.actor-card{
+  background:white;border-radius:12px;
+  border:1px solid var(--gris-m);
+  box-shadow:var(--shadow);padding:16px;
+  transition:box-shadow .15s;
+}
+.actor-card:hover{box-shadow:0 6px 18px rgba(0,0,0,.1)}
+.actor-name{font-size:13.5px;font-weight:700;margin-bottom:4px}
+.actor-chambre{font-size:10px;color:var(--gris);margin-bottom:8px;display:flex;align-items:center;gap:5px}
+.actor-score{font-size:24px;font-weight:800;color:var(--vert)}
+.actor-score-lab{font-size:10px;color:var(--gris)}
+.actor-textes{margin-top:8px;display:flex;flex-wrap:wrap;gap:4px}
+.actor-text-badge{
+  font-size:9px;padding:2px 6px;border-radius:4px;
+  background:var(--vert-l);color:var(--vert-d);border:1px solid var(--vert-m);
+  font-weight:600;
+}
+.actor-bar{height:5px;background:var(--gris-m);border-radius:3px;margin-top:10px;overflow:hidden}
+.actor-bar-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--vert),#4aab54)}
+
+/* ═══════════════════════════════ RANKING ═══════════════════════════════════ */
+.tabs{display:flex;gap:6px;margin-bottom:20px;flex-wrap:wrap}
+.tab-btn{padding:7px 16px;border-radius:20px;border:1.5px solid var(--gris-m);background:white;color:var(--gris);font-size:13px;font-weight:600;cursor:pointer;transition:all .15s}
+.tab-btn.active,.tab-btn:hover{background:var(--vert);color:white;border-color:var(--vert)}
+.rank-list{display:flex;flex-direction:column;gap:6px}
+.rank-item{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:center;border-radius:8px;padding:6px 4px;cursor:default;transition:background .12s}
+.rank-item:hover{background:var(--gris-l)}
+.rank-num{font-size:11px;font-weight:700;color:var(--gris);text-align:center}
+.rank-body{min-width:0}
+.rank-name{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank-bar-wrap{height:6px;background:var(--gris-m);border-radius:3px;margin-top:4px;overflow:hidden}
+.rank-bar{height:100%;border-radius:3px;transition:width .5s ease}
+.rank-meta{display:flex;gap:5px;align-items:center;flex-shrink:0}
+.badge-groupe{font-size:9px;font-weight:700;padding:2px 5px;border-radius:4px;color:white;letter-spacing:.5px}
+.badge-score{font-size:13px;font-weight:700;color:var(--vert);min-width:36px;text-align:right}
+.rank-pills{display:flex;gap:4px;margin-top:3px;flex-wrap:wrap}
+.pill{font-size:9px;color:var(--gris);background:var(--gris-l);border-radius:3px;padding:1px 4px}
+
+/* ═══════════════════════════════ GROUPE COLORS ═════════════════════════════ */
+.c-SOC{background-color:var(--SOC)}.c-DR{background-color:var(--DR)}
+.c-LFINP{background-color:var(--LFINP)}.c-EPR{background-color:var(--EPR)}
+.c-HOR{background-color:var(--HOR)}.c-EcoS{background-color:var(--EcoS)}
+.c-Dem{background-color:var(--Dem)}.c-LIOT{background-color:var(--LIOT)}
+.c-RN{background-color:var(--RN)}.c-GDR{background-color:var(--GDR)}
+.c-NI{background-color:var(--NI)}.c-Senat{background-color:var(--Senat)}
+
+/* ═══════════════════════════════ CHARTS ════════════════════════════════════ */
+.chart-wrap{position:relative;width:100%}
+.chart-fallback{display:none;font-size:11px;color:var(--gris)}
+
+/* ═══════════════════════════════ FOOTER ════════════════════════════════════ */
+.footer{background:var(--texte);color:rgba(255,255,255,.7);padding:28px 24px;font-size:11px;text-align:center}
+.footer strong{color:white}
+</style>
+</head>
+<body>
+
+<!-- ══ PDF BUTTON ══════════════════════════════════════════════════════════ -->
+<button class="pdf-btn no-print" onclick="window.print()" title="Télécharger en PDF">
+  <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 2l5 5h-5V4zM8 18H7v-4h1c.8 0 1.3.5 1.3 1.2v1.5C9.3 17.5 8.8 18 8 18zm4 0h-1v-4h1.2c.9 0 1.4.5 1.4 1.3v1.4c0 .8-.5 1.3-1.6 1.3zm4 0h-1.7v-4H16v.7h-1v.9h.9v.7H15v1.7h-1z"/></svg>
+  Exporter en PDF
+</button>
+
+<!-- ══ HERO ════════════════════════════════════════════════════════════════ -->
+<div class="hero">
+  <div class="hero-eyebrow">Parlement français · 2018–2025</div>
+  <h1>Qui défend l'agriculture et l'alimentation<br>au Parlement ?</h1>
+  <p class="hero-sub">Classement des parlementaires <em>en exercice</em> selon leur engagement sur 11 textes de loi agricoles et alimentaires</p>
+  <div class="hero-kpis">
+    <div class="kpi"><span class="kpi-val">439</span><span class="kpi-lab">Parlementaires classés</span></div>
+    <div class="kpi"><span class="kpi-val">11</span><span class="kpi-lab">Textes analysés</span></div>
+    <div class="kpi"><span class="kpi-val">9 543</span><span class="kpi-lab">Amendements AN</span></div>
+    <div class="kpi"><span class="kpi-val">2 146</span><span class="kpi-lab">Amendements Sénat</span></div>
+    <div class="kpi"><span class="kpi-val">2018</span><span class="kpi-lab">Première loi couverte</span></div>
+  </div>
+</div>
+
+<div class="container">
+
+<!-- ══ MÉTHODOLOGIE ══════════════════════════════════════════════════════ -->
+<div class="section">
+  <div class="section-title">📐 Méthodologie – calcul du score d'engagement</div>
+  <div class="method-grid">
+    <div class="method-item"><div class="method-icon">📝</div><div><div class="method-pts">× 3 pts</div><div class="method-name">Amendement déposé</div><div class="method-desc">Auteur principal d'un amendement</div></div></div>
+    <div class="method-item"><div class="method-icon">✍️</div><div><div class="method-pts">× 1 pt</div><div class="method-name">Cosignature</div><div class="method-desc">Soutien à un amendement (AN uniquement)</div></div></div>
+    <div class="method-item"><div class="method-icon">🏆</div><div><div class="method-pts">+ 15 pts</div><div class="method-name">Rapporteur au fond</div><div class="method-desc">Pilote l'examen du texte en commission</div></div></div>
+    <div class="method-item"><div class="method-icon">📋</div><div><div class="method-pts">+ 7 pts</div><div class="method-name">Rapporteur pour avis</div><div class="method-desc">Expertise sectorielle d'une commission saisie</div></div></div>
+  </div>
+  <div class="info-box">⚠️ <strong>Périmètre :</strong> 257 députés de la 17<sup>e</sup> législature + 182 sénateurs actifs.
+  Loi Climat-Résilience : seuls les amendements portant sur le nutriscore sont comptabilisés.
+  Les cosignatures au Sénat ne sont pas disponibles dans le format CSV AMELI.
+  Les interventions en séance publique ne sont pas incluses.</div>
+</div>
+
+<!-- ══ TIMELINE ══════════════════════════════════════════════════════════ -->
+<div class="section">
+  <div class="section-title">📅 Timeline des textes & parlementaires impliqués</div>
+  <p style="font-size:13px;color:var(--gris);margin-bottom:24px">
+    Cliquez sur une carte pour voir les rapporteurs et les parlementaires les plus actifs.
+    <span style="margin-left:8px;display:inline-flex;align-items:center;gap:4px;font-size:11px">
+      <span style="width:10px;height:10px;border-radius:50%;background:var(--vert);display:inline-block"></span> En poste
+      <span style="width:10px;height:10px;border-radius:50%;background:#cbd5e0;display:inline-block;margin-left:6px"></span> Plus en poste
+    </span>
+  </p>
+  <div class="tl-wrapper">
+    <div class="tl-axis"></div>
+    <ul class="tl-list" id="tl-list"></ul>
+  </div>
+</div>
+
+<!-- ══ ACTEURS RÉCURRENTS ════════════════════════════════════════════════ -->
+<div class="section">
+  <div class="section-title">🔗 Acteurs récurrents – présents sur 4 textes ou plus</div>
+  <p style="font-size:13px;color:var(--gris);margin-bottom:20px">Parlementaires en exercice ayant été actifs sur au moins 4 des 11 textes analysés.</p>
+  <div class="actors-grid" id="actors-grid"></div>
+</div>
+
+<!-- ══ CLASSEMENT ════════════════════════════════════════════════════════ -->
+<div class="section">
+  <div class="section-title">🏅 Classement des parlementaires en exercice</div>
+  <div class="tabs no-print" id="chambre-tabs">
+    <button class="tab-btn active" data-tab="tous">Tous (Top 25)</button>
+    <button class="tab-btn" data-tab="an">Assemblée nationale</button>
+    <button class="tab-btn" data-tab="senat">Sénat</button>
+  </div>
+  <div class="card" style="padding:20px 24px">
+    <div id="rank-container" class="rank-list"></div>
+  </div>
+</div>
+
+<!-- ══ GRAPHIQUES ════════════════════════════════════════════════════════ -->
+<div class="grid-2">
+  <div class="card">
+    <div class="card-title">🏛️ Score moyen par groupe politique (AN)</div>
+    <div class="chart-wrap" style="height:280px"><canvas id="chartGroupes"></canvas></div>
+    <div class="chart-fallback">EcoS 218 · SOC 210 · LFI-NFP 191 · DR 185 · LIOT 112 · Dem 85 · HOR 82 · EPR 61 · RN 44</div>
+  </div>
+  <div class="card">
+    <div class="card-title">📊 Profil dépôts vs cosignatures (Top 15 AN)</div>
+    <div class="chart-wrap" style="height:280px"><canvas id="chartProfile"></canvas></div>
+    <div class="chart-fallback">Voir classement détaillé.</div>
+  </div>
+</div>
+
+<!-- ══ EXCLUS ════════════════════════════════════════════════════════════ -->
+<div class="section">
+  <div class="section-title">ℹ️ Parlementaires actifs lors des débats, mais plus en poste</div>
+  <div class="card" style="padding:20px 24px">
+    <p style="font-size:13px;color:var(--gris);margin-bottom:14px">Ces parlementaires affichaient un fort engagement, mais ne siègent plus :</p>
+    <div id="exclus-list" class="rank-list"></div>
+  </div>
+</div>
+
+</div><!-- /container -->
+
+<!-- ══ FOOTER ════════════════════════════════════════════════════════════ -->
+<div class="footer">
+  <strong>Sources :</strong> NosDéputés.fr (Regards Citoyens) · Sénat AMELI ·
+  data.assemblee-nationale.fr · data.senat.fr<br>
+  Données collectées automatiquement en avril 2026.
+  Analyse limitée aux amendements (cosignatures non disponibles au Sénat ; interventions en séance non incluses).
+</div>
+
+<script>
+/* ════════════════════════════════ DONNÉES ══════════════════════════════════ */
+
+const GROUPE_COLORS = {
+  SOC:"#e53e3e",DR:"#3182ce","LFI-NFP":"#9b2226",EPR:"#d69e2e",
+  HOR:"#2b6cb0",EcoS:"#276749",Dem:"#dd6b20",LIOT:"#805ad5",
+  RN:"#2d3748",GDR:"#b83280",NI:"#718096",
+  SER:"#c05621",RDSE:"#c05621",CRCE:"#9b2226","LR-S":"#3182ce",
+};
+const GROUPE_CLASS = {
+  SOC:"c-SOC",DR:"c-DR","LFI-NFP":"c-LFINP",EPR:"c-EPR",HOR:"c-HOR",
+  EcoS:"c-EcoS",Dem:"c-Dem",LIOT:"c-LIOT",RN:"c-RN",GDR:"c-GDR",
+  SER:"c-Senat",RDSE:"c-Senat",CRCE:"c-LFINP","LR-S":"c-DR",
+};
+
+const TIMELINE = [
+  {id:"egalim1",label:"EGalim 1",loi:"LOI 2018-938",type:"LOI",date:"2018-10-30",chambre_origine:"AN",nb_parl:211,
+   rapporteurs:[
+     {nom:"Stéphane Travert",role:"fond",chambre:"AN",actif:false},
+     {nom:"Henri Cabanel",role:"fond",chambre:"Sénat",actif:true},
+     {nom:"Julien Dive",role:"avis",chambre:"AN",actif:true},
+     {nom:"Anne-Laure Cattelot",role:"avis",chambre:"AN",actif:false},
+   ],
+   top:[
+     {nom:"Dominique Potier",chambre:"AN",groupe:"SOC",amd:201,cosig:139,score:742},
+     {nom:"Guillaume Garot",chambre:"AN",groupe:"SOC",amd:98,cosig:219,score:513},
+     {nom:"Fabrice Brun",chambre:"AN",groupe:"DR",amd:41,cosig:369,score:492},
+     {nom:"Véronique Louwagie",chambre:"AN",groupe:"DR",amd:79,cosig:242,score:479},
+     {nom:"Thierry Benoit",chambre:"AN",groupe:"HOR",amd:128,cosig:80,score:464},
+   ]},
+
+  {id:"betteraves",label:"Betteraves sucrières",loi:"LOI 2020-1578",type:"LOI",date:"2020-12-14",chambre_origine:"AN",nb_parl:76,
+   rapporteurs:[
+     {nom:"Thibault Pacquot",role:"fond",chambre:"AN",actif:false},
+     {nom:"Franck Menonville",role:"fond",chambre:"Sénat",actif:true},
+   ],
+   top:[
+     {nom:"Dominique Potier",chambre:"AN",groupe:"SOC",amd:201,cosig:139,score:742},
+     {nom:"Guillaume Garot",chambre:"AN",groupe:"SOC",amd:98,cosig:219,score:513},
+     {nom:"Jean-Claude Tissot",chambre:"Sénat",groupe:"",amd:145,cosig:0,score:435},
+     {nom:"Loïc Prud'homme",chambre:"AN",groupe:"LFI-NFP",amd:81,cosig:142,score:385},
+     {nom:"Sandrine Le Feur",chambre:"AN",groupe:"EPR",amd:71,cosig:143,score:356},
+   ]},
+
+  {id:"climat_nutriscore",label:"Nutriscore",loi:"LOI 2021-1104 (art. nutriscore)",type:"LOI",date:"2021-08-22",chambre_origine:"AN",nb_parl:165,
+   rapporteurs:[
+     {nom:"Jean-Luc Baichère",role:"fond",chambre:"AN",actif:false},
+     {nom:"Richard Ramos",role:"fond",chambre:"AN",actif:true},
+   ],
+   top:[
+     {nom:"Dominique Potier",chambre:"AN",groupe:"SOC",amd:201,cosig:139,score:742},
+     {nom:"Guillaume Garot",chambre:"AN",groupe:"SOC",amd:98,cosig:219,score:513},
+     {nom:"Fabrice Brun",chambre:"AN",groupe:"DR",amd:41,cosig:369,score:492},
+     {nom:"Véronique Louwagie",chambre:"AN",groupe:"DR",amd:79,cosig:242,score:479},
+     {nom:"Thierry Benoit",chambre:"AN",groupe:"HOR",amd:128,cosig:80,score:464},
+   ]},
+
+  {id:"egalim2",label:"EGalim 2",loi:"LOI 2021-1357",type:"LOI",date:"2021-10-18",chambre_origine:"AN",nb_parl:150,
+   rapporteurs:[
+     {nom:"Frédéric Descrozaille",role:"fond",chambre:"AN",actif:false},
+     {nom:"Anne-Catherine Loisier",role:"fond",chambre:"Sénat",actif:true},
+     {nom:"Nicolas Fait",role:"avis",chambre:"AN",actif:false},
+   ],
+   top:[
+     {nom:"Dominique Potier",chambre:"AN",groupe:"SOC",amd:201,cosig:139,score:742},
+     {nom:"Guillaume Garot",chambre:"AN",groupe:"SOC",amd:98,cosig:219,score:513},
+     {nom:"Fabrice Brun",chambre:"AN",groupe:"DR",amd:41,cosig:369,score:492},
+     {nom:"Véronique Louwagie",chambre:"AN",groupe:"DR",amd:79,cosig:242,score:479},
+     {nom:"Thierry Benoit",chambre:"AN",groupe:"HOR",amd:128,cosig:80,score:464},
+   ]},
+
+  {id:"additifs_nitres",label:"Additifs nitrés",loi:"PPL 4830",type:"PPL",date:"2022-01-26",chambre_origine:"AN",nb_parl:33,
+   rapporteurs:[
+     {nom:"Richard Ramos",role:"fond",chambre:"AN",actif:true},
+   ],
+   top:[
+     {nom:"Loïc Prud'homme",chambre:"AN",groupe:"LFI-NFP",amd:81,cosig:142,score:385},
+     {nom:"François Ruffin",chambre:"AN",groupe:"EcoS",amd:63,cosig:159,score:348},
+     {nom:"Mathilde Panot",chambre:"AN",groupe:"LFI-NFP",amd:42,cosig:179,score:305},
+     {nom:"Hervé Saulignac",chambre:"AN",groupe:"SOC",amd:0,cosig:254,score:254},
+     {nom:"Richard Ramos",chambre:"AN",groupe:"Dem",amd:55,cosig:73,score:253},
+   ]},
+
+  {id:"loi2023221",label:"Équilibre comm.",loi:"LOI 2023-221",type:"LOI",date:"2023-03-30",chambre_origine:"Sénat",nb_parl:13,
+   rapporteurs:[
+     {nom:"Frédéric Descrozaille",role:"fond",chambre:"AN",actif:false},
+     {nom:"Yannick Berge",role:"fond",chambre:"Sénat",actif:false},
+   ],
+   top:[
+     {nom:"Jean-Claude Tissot",chambre:"Sénat",groupe:"",amd:145,cosig:0,score:435},
+     {nom:"Henri Cabanel",chambre:"Sénat",groupe:"",amd:96,cosig:0,score:288},
+     {nom:"Laurent Duplomb",chambre:"Sénat",groupe:"",amd:89,cosig:0,score:267},
+     {nom:"Anne-Catherine Loisier",chambre:"Sénat",groupe:"",amd:43,cosig:0,score:129},
+     {nom:"Michel Canévet",chambre:"Sénat",groupe:"",amd:31,cosig:0,score:93},
+   ]},
+
+  {id:"ppl1776",label:"Encadrement marges",loi:"PPL 1776",type:"PPL",date:"2023-10-17",chambre_origine:"AN",nb_parl:92,
+   rapporteurs:[
+     {nom:"Nadège Taurinya",role:"fond",chambre:"AN",actif:false},
+   ],
+   top:[
+     {nom:"Dominique Potier",chambre:"AN",groupe:"SOC",amd:201,cosig:139,score:742},
+     {nom:"Véronique Louwagie",chambre:"AN",groupe:"DR",amd:79,cosig:242,score:479},
+     {nom:"Jean-Pierre Vigier",chambre:"AN",groupe:"DR",amd:27,cosig:295,score:376},
+     {nom:"Thibault Bazin",chambre:"AN",groupe:"DR",amd:64,cosig:172,score:364},
+     {nom:"Julien Dive",chambre:"AN",groupe:"DR",amd:79,cosig:99,score:343},
+   ]},
+
+  {id:"ppl2176",label:"Prix plancher",loi:"PPL 2176",type:"PPL",date:"2024-02-13",chambre_origine:"AN",nb_parl:1,
+   rapporteurs:[
+     {nom:"Sébastien Jumel",role:"fond",chambre:"AN",actif:false},
+   ],
+   top:[]},
+
+  {id:"ppl2231",label:"Revenu agriculteurs",loi:"PPL 2231",type:"PPL",date:"2024-02-20",chambre_origine:"AN",nb_parl:101,
+   rapporteurs:[
+     {nom:"Marc Le Fur",role:"fond",chambre:"AN",actif:false},
+     {nom:"Stéphane Travert",role:"avis",chambre:"AN",actif:false},
+   ],
+   top:[
+     {nom:"Dominique Potier",chambre:"AN",groupe:"SOC",amd:201,cosig:139,score:742},
+     {nom:"Marie-Noëlle Battistel",chambre:"AN",groupe:"SOC",amd:0,cosig:322,score:322},
+     {nom:"Philippe Naillet",chambre:"AN",groupe:"SOC",amd:1,cosig:132,score:135},
+     {nom:"Max Mathiasin",chambre:"AN",groupe:"LIOT",amd:6,cosig:114,score:132},
+     {nom:"Chantal Jourdan",chambre:"AN",groupe:"SOC",amd:9,cosig:72,score:99},
+   ]},
+
+  {id:"loi2025268",label:"Souveraineté alimentaire",loi:"LOI 2025-268",type:"LOI",date:"2025-03-24",chambre_origine:"AN",nb_parl:107,
+   rapporteurs:[
+     {nom:"Frédéric Descrozaille",role:"fond",chambre:"AN",actif:false},
+     {nom:"Laurent Duplomb",role:"fond",chambre:"Sénat",actif:true},
+     {nom:"Anne-Catherine Loisier",role:"avis",chambre:"Sénat",actif:true},
+   ],
+   top:[
+     {nom:"Jean-Claude Tissot",chambre:"Sénat",groupe:"",amd:145,cosig:0,score:435},
+     {nom:"Henri Cabanel",chambre:"Sénat",groupe:"",amd:96,cosig:0,score:288},
+     {nom:"Cécile Cukierman",chambre:"Sénat",groupe:"",amd:92,cosig:0,score:276},
+     {nom:"Laurent Duplomb",chambre:"Sénat",groupe:"",amd:89,cosig:0,score:267},
+     {nom:"Daniel Salmon",chambre:"Sénat",groupe:"",amd:58,cosig:0,score:174},
+   ]},
+
+  {id:"loi2025794",label:"Métier d'agriculteur",loi:"LOI 2025-794",type:"LOI",date:"2025-08-11",chambre_origine:"Sénat",nb_parl:31,
+   rapporteurs:[
+     {nom:"Laurent Duplomb",role:"fond",chambre:"Sénat",actif:true},
+     {nom:"Pierre Cuypers",role:"avis",chambre:"Sénat",actif:true},
+   ],
+   top:[
+     {nom:"Jean-Claude Tissot",chambre:"Sénat",groupe:"",amd:145,cosig:0,score:435},
+     {nom:"Henri Cabanel",chambre:"Sénat",groupe:"",amd:96,cosig:0,score:288},
+     {nom:"Laurent Duplomb",chambre:"Sénat",groupe:"",amd:89,cosig:0,score:267},
+     {nom:"Daniel Salmon",chambre:"Sénat",groupe:"",amd:58,cosig:0,score:174},
+     {nom:"Gérard Lahellec",chambre:"Sénat",groupe:"",amd:58,cosig:0,score:174},
+   ]},
+];
+
+const TOP_TOUS = [
+  {nom:"Dominique Potier",chambre:"AN",groupe:"SOC",score:742,taux:100,amd:201,cosig:139,rf:0,ra:0,textes:6},
+  {nom:"Guillaume Garot",chambre:"AN",groupe:"SOC",score:513,taux:69,amd:98,cosig:219,rf:0,ra:0,textes:4},
+  {nom:"Fabrice Brun",chambre:"AN",groupe:"DR",score:492,taux:66,amd:41,cosig:369,rf:0,ra:0,textes:3},
+  {nom:"Véronique Louwagie",chambre:"AN",groupe:"DR",score:479,taux:65,amd:79,cosig:242,rf:0,ra:0,textes:4},
+  {nom:"Thierry Benoit",chambre:"AN",groupe:"HOR",score:464,taux:63,amd:128,cosig:80,rf:0,ra:0,textes:3},
+  {nom:"Vincent Descoeur",chambre:"AN",groupe:"DR",score:450,taux:61,amd:95,cosig:165,rf:0,ra:0,textes:3},
+  {nom:"Jean-Claude Tissot",chambre:"Sénat",groupe:"SER",score:435,taux:59,amd:145,cosig:0,rf:0,ra:0,textes:6},
+  {nom:"Loïc Prud'homme",chambre:"AN",groupe:"LFI-NFP",score:385,taux:52,amd:81,cosig:142,rf:0,ra:0,textes:5},
+  {nom:"Jean-Pierre Vigier",chambre:"AN",groupe:"DR",score:376,taux:51,amd:27,cosig:295,rf:0,ra:0,textes:4},
+  {nom:"Thibault Bazin",chambre:"AN",groupe:"DR",score:364,taux:49,amd:64,cosig:172,rf:0,ra:0,textes:4},
+  {nom:"Sandrine Le Feur",chambre:"AN",groupe:"EPR",score:356,taux:48,amd:71,cosig:143,rf:0,ra:0,textes:4},
+  {nom:"François Ruffin",chambre:"AN",groupe:"EcoS",score:348,taux:47,amd:63,cosig:159,rf:0,ra:0,textes:5},
+  {nom:"Julien Dive",chambre:"AN",groupe:"DR",score:343,taux:46,amd:79,cosig:99,rf:0,ra:1,textes:4},
+  {nom:"Marie-Noëlle Battistel",chambre:"AN",groupe:"SOC",score:322,taux:43,amd:0,cosig:322,rf:0,ra:0,textes:6},
+  {nom:"Valérie Bazin-Malgras",chambre:"AN",groupe:"DR",score:309,taux:42,amd:8,cosig:285,rf:0,ra:0,textes:3},
+  {nom:"Mathilde Panot",chambre:"AN",groupe:"LFI-NFP",score:305,taux:41,amd:42,cosig:179,rf:0,ra:0,textes:5},
+  {nom:"Jean-Yves Bony",chambre:"AN",groupe:"DR",score:293,taux:40,amd:33,cosig:194,rf:0,ra:0,textes:4},
+  {nom:"Henri Cabanel",chambre:"Sénat",groupe:"RDSE",score:288,taux:39,amd:96,cosig:0,rf:1,ra:0,textes:6},
+  {nom:"Cécile Cukierman",chambre:"Sénat",groupe:"CRCE",score:276,taux:37,amd:92,cosig:0,rf:0,ra:0,textes:2},
+  {nom:"Laurent Duplomb",chambre:"Sénat",groupe:"LR-S",score:267,taux:36,amd:89,cosig:0,rf:2,ra:0,textes:6},
+  {nom:"Patrick Hetzel",chambre:"AN",groupe:"DR",score:264,taux:36,amd:1,cosig:261,rf:0,ra:0,textes:3},
+  {nom:"Delphine Batho",chambre:"AN",groupe:"EcoS",score:263,taux:35,amd:43,cosig:134,rf:0,ra:0,textes:3},
+  {nom:"Christine Pires Beaune",chambre:"AN",groupe:"SOC",score:256,taux:35,amd:3,cosig:247,rf:0,ra:0,textes:3},
+  {nom:"Hervé Saulignac",chambre:"AN",groupe:"SOC",score:254,taux:34,amd:0,cosig:254,rf:0,ra:0,textes:4},
+  {nom:"Richard Ramos",chambre:"AN",groupe:"Dem",score:253,taux:34,amd:55,cosig:73,rf:1,ra:0,textes:5},
+];
+
+const ACTEURS_RECURRENTS = [
+  {nom:"Dominique Potier",chambre:"AN",groupe:"SOC",score:742,textes:["egalim1","egalim2","betteraves","ppl1776","ppl2231","climat_nutriscore"]},
+  {nom:"Marie-Noëlle Battistel",chambre:"AN",groupe:"SOC",score:322,textes:["egalim1","egalim2","betteraves","ppl2231","loi2025268","climat_nutriscore"]},
+  {nom:"Jean-Claude Tissot",chambre:"Sénat",groupe:"SER",score:435,textes:["betteraves","loi2023221","loi2025268","loi2025794","egalim2","loi2023221"]},
+  {nom:"Henri Cabanel",chambre:"Sénat",groupe:"RDSE",score:288,textes:["egalim1","betteraves","loi2023221","loi2025268","loi2025794","egalim2"]},
+  {nom:"Laurent Duplomb",chambre:"Sénat",groupe:"LR-S",score:267,textes:["loi2023221","loi2025268","loi2025794","egalim2","egalim1","betteraves"]},
+  {nom:"Anne-Catherine Loisier",chambre:"Sénat",groupe:"UC",score:129,textes:["egalim2","loi2023221","loi2025268","betteraves","loi2025794","egalim1"]},
+  {nom:"Guillaume Garot",chambre:"AN",groupe:"SOC",score:513,textes:["egalim1","egalim2","betteraves","climat_nutriscore"]},
+  {nom:"Loïc Prud'homme",chambre:"AN",groupe:"LFI-NFP",score:385,textes:["egalim1","egalim2","betteraves","additifs_nitres","climat_nutriscore"]},
+  {nom:"Richard Ramos",chambre:"AN",groupe:"Dem",score:253,textes:["egalim1","egalim2","additifs_nitres","climat_nutriscore","betteraves"]},
+  {nom:"François Ruffin",chambre:"AN",groupe:"EcoS",score:348,textes:["egalim1","betteraves","additifs_nitres","ppl2231","climat_nutriscore"]},
+  {nom:"Mathilde Panot",chambre:"AN",groupe:"LFI-NFP",score:305,textes:["egalim1","egalim2","betteraves","additifs_nitres","climat_nutriscore"]},
+  {nom:"Sandrine Le Feur",chambre:"AN",groupe:"EPR",score:356,textes:["egalim1","egalim2","betteraves","ppl1776"]},
+];
+
+const TEXT_LABELS = {
+  egalim1:"EGalim 1",egalim2:"EGalim 2",betteraves:"Betteraves",
+  loi2023221:"LOI 2023-221",ppl1776:"PPL 1776",ppl2176:"PPL 2176",
+  ppl2231:"PPL 2231",loi2025268:"LOI 2025-268",loi2025794:"LOI 2025-794",
+  climat_nutriscore:"Nutriscore",additifs_nitres:"Additifs nitrés",
+};
+
+const EXCLUS = [
+  {nom:"Dino Cinieri",chambre:"AN",score:638},
+  {nom:"Joël Labbé",chambre:"Sénat",score:423},
+  {nom:"Antoine Herth",chambre:"AN",score:401},
+  {nom:"Damien Abad",chambre:"AN",score:385},
+  {nom:"Laurence Maillart-Méhaignerie",chambre:"AN",score:380},
+  {nom:"Jean-Baptiste Moreau",chambre:"AN",score:379},
+  {nom:"Marc Le Fur",chambre:"AN",score:370},
+  {nom:"Jean-Marie Sermier",chambre:"AN",score:343},
+  {nom:"Pierre Morel-À-L'Huissier",chambre:"AN",score:341},
+  {nom:"Emmanuelle Anthoine",chambre:"AN",score:334},
+];
+
+/* ════════════════════════════════ TIMELINE ═════════════════════════════════ */
+function renderTimeline() {
+  const list = document.getElementById("tl-list");
+  const dotColors = TIMELINE.map(t => t.type === "LOI" ? "#2d7a3a" : "#e8920a");
+
+  list.innerHTML = TIMELINE.map((t, i) => {
+    const isRight = i % 2 === 0;
+    const year = t.date.slice(0,4);
+    const dotColor = t.type === "LOI" ? "#2d7a3a" : "#e8920a";
+    const badgeClass = t.type === "LOI" ? "tl-badge-loi" : "tl-badge-ppl";
+
+    const card = `
+      <div class="tl-card" id="tlcard-${t.id}" onclick="toggleCard('${t.id}')">
+        <div class="tl-card-header">
+          <div style="min-width:0;flex:1">
+            <div class="tl-card-label">${t.label}</div>
+            <div class="tl-card-loi">${t.loi}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0">
+            <span class="tl-badge ${badgeClass}">${t.type}</span>
+            <span class="tl-nb-badge">👤 ${t.nb_parl}</span>
+          </div>
+        </div>
+        <div class="tl-card-open-hint" style="display:${t.rapporteurs.length||t.top.length?'block':'none'}">
+          ▼ Cliquer pour voir les intervenants
+        </div>
+        <div class="tl-card-body">
+          ${renderRapporteursBlock(t)}
+          ${renderTopBlock(t)}
+          <div class="tl-nb">Chambre d'origine : ${t.chambre_origine} · ${t.nb_parl} parlementaire${t.nb_parl>1?'s':''} actif${t.nb_parl>1?'s':''}</div>
+        </div>
+      </div>`;
+
+    const node = `
+      <div class="tl-node-wrap">
+        <div class="tl-year">${year}</div>
+        <div class="tl-dot" style="color:${dotColor};background:${dotColor}"></div>
+      </div>`;
+
+    return `<li class="tl-item">
+      <div class="tl-card-left">${isRight ? card : ''}</div>
+      <div class="tl-spacer">${node}</div>
+      <div class="tl-card-right">${isRight ? '' : card}</div>
+    </li>`;
+  }).join("");
+}
+
+function renderRapporteursBlock(t) {
+  if (!t.rapporteurs.length) return '';
+  return `
+    <div class="tl-section-label">Rapporteur${t.rapporteurs.length>1?'s':''}</div>
+    <div class="tl-rapp-list">
+      ${t.rapporteurs.map(r => `
+        <div class="tl-rapp ${r.actif?'actif':'ancien'}">
+          <span class="tl-rapp-icon">${r.role==='fond'?'🏆':'📋'}</span>
+          <span class="tl-rapp-name">${r.nom}${!r.actif?' <span class="ancien-badge">(ancien)</span>':''}</span>
+          <span class="tl-rapp-role">${r.role==='fond'?'au fond':'pour avis'}</span>
+          <span class="tl-rapp-chambre">${r.chambre}</span>
+        </div>`).join("")}
+    </div>`;
+}
+
+function renderTopBlock(t) {
+  if (!t.top.length) return '<div class="tl-nb" style="margin-top:8px">Pas de données d\'amendements disponibles.</div>';
+  return `
+    <div class="tl-section-label" style="margin-top:10px">Top intervenants (en exercice)</div>
+    <div class="tl-actif-list">
+      ${t.top.map((p, i) => {
+        const gc = GROUPE_CLASS[p.groupe]||'c-Senat';
+        const details = [];
+        if (p.amd>0) details.push(`${p.amd} amd.`);
+        if (p.cosig>0) details.push(`${p.cosig} cosig.`);
+        return `<div class="tl-actif">
+          <span class="tl-actif-rank">${i+1}</span>
+          <span class="tl-actif-name">${p.nom}</span>
+          ${p.groupe ? `<span class="badge-groupe ${gc}" style="font-size:8px;padding:1px 4px">${p.groupe}</span>` : `<span class="badge-groupe c-Senat" style="font-size:8px;padding:1px 4px">Sénat</span>`}
+          <span class="tl-actif-score">${p.score} pts</span>
+          <span class="tl-actif-detail">${details.join(' · ')}</span>
+        </div>`;
+      }).join("")}
+    </div>`;
+}
+
+function toggleCard(id) {
+  const card = document.getElementById("tlcard-" + id);
+  card.classList.toggle("open");
+}
+
+/* ════════════════════════════════ ACTEURS RÉCURRENTS ═══════════════════════ */
+function renderActeurs() {
+  const maxScore = Math.max(...ACTEURS_RECURRENTS.map(a => a.score));
+  document.getElementById("actors-grid").innerHTML = ACTEURS_RECURRENTS.map(a => {
+    const gc = GROUPE_CLASS[a.groupe]||'c-Senat';
+    const gColor = GROUPE_COLORS[a.groupe]||"#c05621";
+    const pct = Math.round(a.score/maxScore*100);
+    const uniqTextes = [...new Set(a.textes)];
+    return `<div class="actor-card">
+      <div class="actor-name">${a.nom}</div>
+      <div class="actor-chambre">
+        <span class="badge-groupe ${gc}" style="font-size:9px;padding:2px 5px">${a.groupe||'Sénat'}</span>
+        ${a.chambre}
+      </div>
+      <div class="actor-score">${a.score}</div>
+      <div class="actor-score-lab">score total · ${uniqTextes.length} textes</div>
+      <div class="actor-textes">
+        ${uniqTextes.map(id => `<span class="actor-text-badge">${TEXT_LABELS[id]||id}</span>`).join("")}
+      </div>
+      <div class="actor-bar"><div class="actor-bar-fill" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join("");
+}
+
+/* ════════════════════════════════ RANKING ══════════════════════════════════ */
+function gc(g) {
+  const m={SOC:"c-SOC",DR:"c-DR","LFI-NFP":"c-LFINP",EPR:"c-EPR",HOR:"c-HOR",EcoS:"c-EcoS",Dem:"c-Dem",LIOT:"c-LIOT",RN:"c-RN",GDR:"c-GDR",SER:"c-Senat",RDSE:"c-Senat",CRCE:"c-LFINP","LR-S":"c-DR"};
+  return m[g]||"c-NI";
+}
+function renderRanking(tab) {
+  let items;
+  if (tab==="senat")     items = TOP_TOUS.filter(r=>r.chambre==="Sénat").slice(0,20);
+  else if (tab==="an")   items = TOP_TOUS.filter(r=>r.chambre==="AN").slice(0,20);
+  else                   items = TOP_TOUS;
+  const maxS = items[0]?.score||1;
+  document.getElementById("rank-container").innerHTML = items.map((r,i) => {
+    const pct = Math.round(r.score/maxS*100);
+    const bColor = r.chambre==="Sénat" ? "#c05621" : (GROUPE_COLORS[r.groupe]||"#2d7a3a");
+    const pills = [];
+    if(r.amd>0) pills.push(`${r.amd} amd.`);
+    if(r.cosig>0) pills.push(`${r.cosig} cosig.`);
+    if(r.rf>0) pills.push(`${r.rf}× rapp. fond`);
+    if(r.ra>0) pills.push(`${r.ra}× rapp. avis`);
+    pills.push(`${r.textes} textes`);
+    return `<div class="rank-item">
+      <div class="rank-num">${i+1}</div>
+      <div class="rank-body">
+        <div class="rank-name">${r.nom}</div>
+        <div class="rank-bar-wrap"><div class="rank-bar" style="width:${pct}%;background:${bColor}"></div></div>
+        <div class="rank-pills">${pills.map(p=>`<span class="pill">${p}</span>`).join("")}</div>
+      </div>
+      <div class="rank-meta">
+        ${r.groupe?`<span class="badge-groupe ${gc(r.groupe)}">${r.groupe}</span>`:`<span class="badge-groupe c-Senat">Sénat</span>`}
+        <span class="badge-score">${r.score}</span>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    renderRanking(btn.dataset.tab);
+  });
+});
+
+/* ════════════════════════════════ CHARTS ═══════════════════════════════════ */
+const GROUPES = [
+  {g:"EcoS",avg:218,color:"#276749"},{g:"SOC",avg:210,color:"#e53e3e"},
+  {g:"LFI-NFP",avg:191,color:"#9b2226"},{g:"DR",avg:185,color:"#3182ce"},
+  {g:"LIOT",avg:112,color:"#805ad5"},{g:"Dem",avg:85,color:"#dd6b20"},
+  {g:"HOR",avg:82,color:"#2b6cb0"},{g:"EPR",avg:61,color:"#d69e2e"},
+  {g:"RN",avg:44,color:"#2d3748"},
+];
+new Chart(document.getElementById("chartGroupes"),{
+  type:"bar",
+  data:{
+    labels:GROUPES.map(g=>g.g),
+    datasets:[{label:"Score moyen",data:GROUPES.map(g=>g.avg),
+      backgroundColor:GROUPES.map(g=>g.color+"cc"),borderColor:GROUPES.map(g=>g.color),
+      borderWidth:1.5,borderRadius:6}]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`Score moyen : ${c.raw}`}}},
+    scales:{y:{beginAtZero:true,grid:{color:"#f0f0f0"},ticks:{font:{size:11}}},
+            x:{grid:{display:false},ticks:{font:{size:11}}}}}
+});
+
+const top15AN = TOP_TOUS.filter(r=>r.chambre==="AN").slice(0,15);
+new Chart(document.getElementById("chartProfile"),{
+  type:"bar",
+  data:{
+    labels:top15AN.map(r=>r.nom.split(" ").pop()),
+    datasets:[
+      {label:"Amd déposés (×3)",data:top15AN.map(r=>r.amd*3),backgroundColor:"#2d7a3acc",borderColor:"#2d7a3a",borderWidth:1,borderRadius:4,stack:"s"},
+      {label:"Cosignatures (×1)",data:top15AN.map(r=>r.cosig),backgroundColor:"#81c78444",borderColor:"#4aab54",borderWidth:1,borderRadius:4,stack:"s"},
+      {label:"Rapporteur",data:top15AN.map(r=>r.rf*15+r.ra*7),backgroundColor:"#e8920acc",borderColor:"#e8920a",borderWidth:1,borderRadius:4,stack:"s"},
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:"bottom",labels:{font:{size:10},boxWidth:12}}},
+    scales:{y:{stacked:true,beginAtZero:true,grid:{color:"#f0f0f0"},ticks:{font:{size:10}}},
+            x:{stacked:true,grid:{display:false},ticks:{font:{size:9},maxRotation:45}}}}
+});
+
+/* ════════════════════════════════ EXCLUS ════════════════════════════════════ */
+document.getElementById("exclus-list").innerHTML = EXCLUS.map((r,i)=>`
+  <div class="rank-item">
+    <div class="rank-num">${i+1}</div>
+    <div class="rank-body">
+      <div class="rank-name" style="color:var(--gris)">${r.nom}</div>
+      <div class="rank-bar-wrap"><div class="rank-bar" style="width:${Math.round(r.score/638*100)}%;background:#cbd5e0"></div></div>
+    </div>
+    <div class="rank-meta">
+      <span class="badge-groupe" style="background:#a0aec0">${r.chambre}</span>
+      <span class="badge-score" style="color:var(--gris)">${r.score}</span>
+    </div>
+  </div>`).join("");
+
+/* ════════════════════════════════ INIT ══════════════════════════════════════ */
+renderTimeline();
+renderActeurs();
+renderRanking("tous");
+
+// Animate bars on load
+window.addEventListener("load", () => {
+  document.querySelectorAll(".rank-bar, .actor-bar-fill").forEach(el => {
+    const w = el.style.width;
+    el.style.width = "0";
+    requestAnimationFrame(() => { el.style.width = w; });
+  });
+});
+</script>
+</body>
+</html>
